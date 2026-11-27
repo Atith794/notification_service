@@ -1,0 +1,35 @@
+### Replace values locally. Never put a service-account key in requests.
+@baseUrl = http://localhost:4000
+@recipientToken = YOUR_EXISTING_APP_ACCESS_JWT
+@installationId = 2da5b871-e4cc-46b3-bfe8-bff182b906a6
+@deviceBindingSecret = REPLACE_WITH_REAL_43_CHARACTER_BASE64URL_SECRET
+@registrationToken = REAL_FCM_REGISTRATION_TOKEN_FROM_ANDROID_APP
+
+### Inspect Android fallback configuration
+GET {{baseUrl}}/api/fcm/config
+Authorization: Bearer {{recipientToken}}
+
+### Register/update after login and token refresh (Android only)
+POST {{baseUrl}}/api/fcm/devices
+Authorization: Bearer {{recipientToken}}
+Content-Type: application/json
+
+{
+  "platform": "android",
+  "installation_id": "{{installationId}}",
+  "registration_token": "{{registrationToken}}",
+  "binding_secret": "{{deviceBindingSecret}}"
+}
+
+### List only the logged-in user's installations (no raw token/proof)
+GET {{baseUrl}}/api/fcm/devices
+Authorization: Bearer {{recipientToken}}
+
+### Optional: stop alerts before discarding credentials during logout
+DELETE {{baseUrl}}/api/fcm/devices/{{installationId}}
+Authorization: Bearer {{recipientToken}}
+Content-Type: application/json
+
+{ "binding_secret": "{{deviceBindingSecret}}" }
+
+### Notification creation/dispatch still use your existing sender token and workflow.

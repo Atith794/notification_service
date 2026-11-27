@@ -1,0 +1,132 @@
+@base = http://localhost:4000/api
+@senderToken = REPLACE_WITH_EXISTING_SENDER_ACCESS_TOKEN
+@aliceToken = REPLACE_WITH_EXISTING_ALICE_ACCESS_TOKEN
+@aliceUserId = alice
+@bobUserId = bob
+
+### Create Individual definition; preserve this response ID
+# @name createIndividual
+POST {{base}}/notification-types
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{
+  "description": "Individual demo",
+  "title": "Hello Alice",
+  "message": "An independent notification service sent this.",
+  "expiration_time": 3600,
+  "type": "Individual"
+}
+
+### Dispatch Individual (safe to repeat for the same definition and target)
+POST {{base}}/notification-types/{{createIndividual.response.body.$.data.id}}/dispatch
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "user_id": "{{aliceUserId}}" }
+
+### Create group
+# @name createGroup
+POST {{base}}/groups
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "Group_Name": "Demo team", "users_list": ["{{aliceUserId}}", "{{bobUserId}}"] }
+
+### Manage membership: add/remove lists are set operations
+PATCH {{base}}/groups/{{createGroup.response.body.$.data.id}}/members
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "add": ["{{aliceUserId}}", "{{bobUserId}}"], "remove": [] }
+
+### List visible groups
+GET {{base}}/groups?limit=30
+Authorization: Bearer {{senderToken}}
+
+### Create Group definition
+# @name createGroupDefinition
+POST {{base}}/notification-types
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{
+  "description": "Group demo",
+  "title": "Team update",
+  "message": "A notification for every assigned member, including offline users.",
+  "expiration_time": 3600,
+  "type": "Group"
+}
+
+### Dispatch Group
+POST {{base}}/notification-types/{{createGroupDefinition.response.body.$.data.id}}/dispatch
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "group_id": "{{createGroup.response.body.$.data.id}}" }
+
+### Create General definition
+# @name createGeneral
+POST {{base}}/notification-types
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{
+  "description": "Online-only snapshot demo",
+  "title": "Live announcement",
+  "message": "Assigned only to users with a live notification connection at dispatch.",
+  "expiration_time": 3600,
+  "type": "General"
+}
+
+### Dispatch General; sender needs notifications:broadcast in addition to notifications:send
+POST {{base}}/notification-types/{{createGeneral.response.body.$.data.id}}/dispatch
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{}
+
+### Create General with a supplied user list (includes offline recipients)
+# @name createListedGeneral
+POST {{base}}/notification-types
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{
+  "description": "Only these users, online or offline",
+  "title": "Team announcement",
+  "message": "Alice and Bob each receive this before it expires.",
+  "expiration_time": 3600,
+  "type": "General",
+  "users_list": ["{{aliceUserId}}", "{{bobUserId}}"]
+}
+
+### Dispatch the supplied-list General definition; targeted_count should be 2 even if both users are offline
+POST {{base}}/notification-types/{{createListedGeneral.response.body.$.data.id}}/dispatch
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{}
+
+### List sender definitions
+GET {{base}}/notification-types?limit=30
+Authorization: Bearer {{senderToken}}
+
+### Alice inbox
+# @name aliceInbox
+GET {{base}}/notifications?limit=30&unread=false
+Authorization: Bearer {{aliceToken}}
+
+### Unread count
+GET {{base}}/notifications/unread-count
+Authorization: Bearer {{aliceToken}}
+
+### Mark Alice's first notification viewed (inbox must contain at least one item)
+PATCH {{base}}/notifications/{{aliceInbox.response.body.$.data[0].id}}/viewed
+Authorization: Bearer {{aliceToken}}
+Content-Type: application/json
+
+{}
+
+### Health
+GET http://localhost:4000/health

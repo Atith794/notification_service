@@ -1,0 +1,21 @@
+@baseUrl = http://localhost:4000
+@senderToken = EXISTING_CREATOR_JWT_WITH_WRITE_AND_SEND_SCOPES
+@expiredDefinitionId = REPLACE_WITH_EXPIRED_NOTIFICATION_TYPE_ID
+
+### List expired definitions still in their seven-day retention period
+GET {{baseUrl}}/api/notification-types?status=expired
+Authorization: Bearer {{senderToken}}
+
+### New generation, same recipient snapshot
+POST {{baseUrl}}/api/notification-types/{{expiredDefinitionId}}/reuse
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "expiration_time": 3600 }
+
+### Alternatively: new generation with a replacement users list
+POST {{baseUrl}}/api/notification-types/{{expiredDefinitionId}}/reuse
+Authorization: Bearer {{senderToken}}
+Content-Type: application/json
+
+{ "expiration_time": 7200, "users_list": ["alice", "bob", "cary"] }
